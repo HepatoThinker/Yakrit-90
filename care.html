@@ -1,0 +1,1646 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yakrit-90</title>
+<link rel="manifest" href="care.webmanifest">
+<meta name="theme-color" content="#7a1f2b">
+<link rel="apple-touch-icon" href="icon-care-192.png">
+<link rel="icon" href="icon-care-192.png">
+<style>
+/* VOICE: clinical, calm, a working tool a CHO or ASHA uses on a phone between visits.
+   IDEA: the paper OPD referral register and referral slip, turned into a live care record that misses no one.
+   PICTURE: the worklist itself (Ravi on day 34), the Kavach checklist, and the Yakrit-90 dial on the district screen.
+   COLOUR and TYPE: liver maroon dominant, teal support, amber for overdue; Noto Sans (with Odia, Bengali, Devanagari) body, Noto Serif titles.
+   LAYOUT: app shell, role tabs on top (bottom bar on phones), list, record drawer on the right. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141011);--panel:light-dark(#f7f2f1,#1f191a);--line:light-dark(#e4d9d7,#3a2f31);--ink:light-dark(#1d1415,#f3ecec);--mute:light-dark(#6b5d5f,#b3a5a7);--liver:light-dark(#7a1f2b,#e07b86);--liverbg:light-dark(#f6e6e8,#3a1c21);--teal:light-dark(#0d6e6e,#5cc2c0);--tealbg:light-dark(#e3f2f1,#16302f);--amber:light-dark(#a35a00,#f0a94a);--amberbg:light-dark(#fff1dd,#3a2a12)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans","Noto Sans Oriya","Noto Sans Bengali","Noto Sans Devanagari",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Noto Serif","Noto Sans Oriya","Noto Sans Bengali","Noto Sans Devanagari",Georgia,serif;line-height:1.15;margin:0;text-wrap:balance}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer}:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;padding:14px max(4vw,16px);border-bottom:1px solid var(--line);background:var(--bg);position:sticky;top:0;z-index:5}
+.brand{display:flex;align-items:center;gap:10px;margin-right:auto}
+.brand b{font-family:"Noto Serif",serif;font-size:22px;color:var(--liver)}
+.brand small{color:var(--mute);font-size:13px;display:block;line-height:1.2}
+.roles{display:flex;gap:6px;flex-wrap:wrap}
+.roles button{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:8px 14px;min-height:44px}
+.roles button[aria-pressed=true]{background:var(--liver);border-color:var(--liver);color:#fff}
+.demo{margin:0;padding:8px max(4vw,16px);background:var(--amberbg);color:var(--ink);font-size:13px;display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:space-between}
+.net{font-weight:600}.net.off{color:var(--amber)}
+@media(max-width:600px){.roles{position:fixed;bottom:0;left:0;right:0;justify-content:space-around;background:var(--bg);border-top:1px solid var(--line);padding:6px;z-index:6}.roles button{flex:1;padding:6px 4px;font-size:13px;border-radius:10px}body{padding-bottom:64px}}
+</style>
+<header class="top">
+  <div class="brand">
+    <svg width="38" height="30" viewBox="0 0 38 30" aria-hidden="true"><path d="M3 12c0-7 8-10 17-10 9 0 15 3 15 8 0 6-6 9-12 13-4 3-8 5-12 4C5 25 3 19 3 12z" fill="var(--liver)"/><path d="M20 3c-2 6-2 12 1 21" stroke="var(--liverbg)" stroke-width="2" fill="none"/></svg>
+    <div><b>Yakrit-90</b><small>Mission Yakrit care record · Odisha pilot</small></div>
+  </div>
+  <nav class="roles" id="roles" aria-label="Role">
+    <button data-r="asha">ASHA</button><button data-r="cho">CHO</button><button data-r="doctor">Doctor</button><button data-r="district">District</button>
+  </nav>
+</header>
+<p class="demo"><span>Prototype with fictional demo patients. Do not enter real patient information. Data stays only on this device.</span><span><button id="inst" hidden style="border:0;border-radius:8px;background:#7a1f2b;color:#fff;font:600 13px/1 inherit;padding:8px 12px;min-height:36px;cursor:pointer">Install app</button> <span class="net" id="net">Online</span></span></p>
+
+<style>
+main{max-width:1240px;margin:0 auto;padding:22px max(4vw,16px) 40px}
+.head{display:flex;flex-wrap:wrap;align-items:end;gap:10px 16px;margin-bottom:16px}
+.head h1{font-size:clamp(26px,4vw,36px);margin-right:auto}
+.head p{margin:4px 0 0;color:var(--mute)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:10px;padding:10px 16px;min-height:44px;background:var(--liver);color:#fff;font-weight:600;text-decoration:none}
+.btn.alt{background:var(--tealbg);color:var(--teal)}.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:18px}
+.stat{background:var(--panel);border-radius:12px;padding:12px 14px}
+.stat b{display:block;font-size:26px;font-family:"Noto Serif",serif}.stat span{font-size:13px;color:var(--mute)}
+.list{display:grid;gap:10px}
+.card{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;align-items:center;text-align:left;width:100%;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.card:hover{border-color:var(--liver)}
+.card h3{font-family:inherit;font-size:17px}
+.card .meta,.meta{font-size:13px;color:var(--mute)}
+.day{text-align:right;white-space:nowrap}.day b{display:block;font-size:22px;font-family:"Noto Serif","Noto Sans Oriya","Noto Sans Bengali","Noto Sans Devanagari",serif}.day span{font-size:13px;color:var(--mute)}
+.tag{display:inline-block;font-size:13px;padding:2px 8px;border-radius:999px;background:var(--panel);margin:2px 4px 0 0}
+.tag.l{background:var(--liverbg);color:var(--liver)}.tag.t{background:var(--tealbg);color:var(--teal)}.tag.a{background:var(--amberbg);color:var(--amber)}
+.late b{color:var(--amber)}.ok b{color:var(--teal)}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.filters input,.filters select,select.lang{border:1px solid var(--line);border-radius:10px;padding:8px 12px;min-height:44px;background:var(--bg)}
+.empty{padding:28px;text-align:center;color:var(--mute);border:1px dashed var(--line);border-radius:12px}
+</style>
+<main id="view"></main>
+
+<style>
+.dash{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:20px}
+@media(max-width:860px){.dash{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--panel);border-radius:14px;padding:18px}
+.panel h2{font-size:20px;margin-bottom:10px}
+.dial{display:grid;place-items:center;position:relative;max-width:260px;margin:0 auto}
+.dial svg{width:100%;height:auto}.dial div{position:absolute;text-align:center}
+.dial b{font-family:"Noto Serif",serif;font-size:clamp(40px,7vw,56px);color:var(--liver);display:block;line-height:1}
+.dial span{font-size:13px;color:var(--mute)}
+.bar{margin:10px 0}.bar .lbl{display:flex;justify-content:space-between;font-size:14px;gap:8px}
+.bar .tr{height:14px;background:var(--bg);border-radius:7px;overflow:hidden;margin-top:4px}
+.bar .fl{height:100%;background:var(--liver);border-radius:7px}
+.bar.t .fl{background:var(--teal)}
+.formula{font-size:14px;color:var(--mute);margin-top:12px}
+.kit{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center}
+@media(max-width:520px){.kit{grid-template-columns:minmax(0,1fr)}}
+.qr{background:#fff;padding:8px;border-radius:8px;width:150px;height:150px;display:block}
+</style>
+
+<style>
+.drawer{position:fixed;inset:0;background:rgb(0 0 0/.35);display:none;z-index:20}
+.drawer.open{display:block}
+.sheet{position:absolute;right:0;top:0;bottom:0;width:min(580px,100%);background:var(--bg);overflow-y:auto;padding:20px 20px 90px;box-shadow:-8px 0 30px rgb(0 0 0/.2)}
+.sheet h2{font-size:26px}
+.x{float:right;border:1px solid var(--line);background:var(--bg);border-radius:10px;min-width:44px;min-height:44px}
+.steps{list-style:none;padding:0;margin:16px 0;border-left:3px solid var(--line)}
+.steps li{position:relative;padding:4px 0 14px 18px}
+.steps li::before{content:"";position:absolute;left:-9px;top:8px;width:14px;height:14px;border-radius:50%;background:var(--line);border:2px solid var(--bg)}
+.steps li.done::before{background:var(--teal)}.steps li.now::before{background:var(--amber)}
+.steps b{display:block}.steps span{font-size:14px;color:var(--mute)}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;font-size:15px;margin:10px 0}
+.kv dt{color:var(--mute)}.kv dd{margin:0}
+form.f,.box{display:grid;gap:10px;background:var(--panel);border-radius:12px;padding:14px;margin-top:12px}
+form.f label,.box label.fl{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+form.f input,form.f select,form.f textarea,.box textarea,.box select{border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--bg);min-height:44px;width:100%}
+.box textarea{min-height:110px;resize:vertical;color:var(--ink)}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}
+.checks{display:flex;flex-wrap:wrap;gap:8px}.checks label{display:flex;align-items:center;gap:6px;color:var(--ink)}
+.kav h4{margin:8px 0 2px;font-size:14px;color:var(--liver)}
+.kav label{display:flex;gap:10px;align-items:flex-start;padding:6px 0;font-size:15px;color:var(--ink);min-height:44px}
+.kav input{width:22px;height:22px;flex:none;margin-top:1px;accent-color:var(--teal)}
+.kav small{display:block;color:var(--mute);font-size:13px}
+.prog{height:10px;background:var(--bg);border-radius:5px;overflow:hidden}.prog i{display:block;height:100%;background:var(--teal)}
+.note{font-size:13px;color:var(--mute)}
+.log{font-size:14px;border-top:1px solid var(--line);padding:8px 0}
+.toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;display:none;z-index:30}
+.slip{background:#fff;color:#1d1415;border:2px solid #7a1f2b;border-radius:12px;padding:16px;margin-top:14px}
+.slip .sh{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;border-bottom:1px solid #e4d9d7;padding-bottom:10px}
+.slip .sh b{font-family:"Noto Serif",serif;color:#7a1f2b;font-size:20px;display:block}
+.slip .id{font-size:24px;font-weight:700;letter-spacing:.5px}
+.slip .qr{width:120px;height:120px;padding:4px}
+.slip dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;margin:10px 0;font-size:15px}.slip dt{color:#6b5d5f}.slip dd{margin:0}
+.slip p{font-size:13px;color:#6b5d5f;margin:8px 0 0}
+</style>
+<div class="drawer" id="drawer" role="dialog" aria-modal="true"><div class="sheet" id="sheet"></div></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+/* QRCode for JavaScript, (c) 2009 Kazuhiko Arase, MIT licence. Bundled from qrcode-terminal's vendor copy. */
+const QRLIB=(()=>{const M={};const req=n=>M[n.replace('./','')];
+M['QRMode']=(()=>{const module={exports:{}};module.exports = {
+    MODE_NUMBER :       1 << 0,
+    MODE_ALPHA_NUM :    1 << 1,
+    MODE_8BIT_BYTE :    1 << 2,
+    MODE_KANJI :        1 << 3
+};
+
+return module.exports})();
+M['QRMath']=(()=>{const module={exports:{}};var QRMath = {
+
+	glog : function(n) {
+	
+		if (n < 1) {
+			throw new Error("glog(" + n + ")");
+		}
+		
+		return QRMath.LOG_TABLE[n];
+	},
+	
+	gexp : function(n) {
+	
+		while (n < 0) {
+			n += 255;
+		}
+	
+		while (n >= 256) {
+			n -= 255;
+		}
+	
+		return QRMath.EXP_TABLE[n];
+	},
+	
+	EXP_TABLE : new Array(256),
+	
+	LOG_TABLE : new Array(256)
+
+};
+	
+for (var i = 0; i < 8; i++) {
+	QRMath.EXP_TABLE[i] = 1 << i;
+}
+for (var i = 8; i < 256; i++) {
+	QRMath.EXP_TABLE[i] = QRMath.EXP_TABLE[i - 4]
+		^ QRMath.EXP_TABLE[i - 5]
+		^ QRMath.EXP_TABLE[i - 6]
+		^ QRMath.EXP_TABLE[i - 8];
+}
+for (var i = 0; i < 255; i++) {
+	QRMath.LOG_TABLE[QRMath.EXP_TABLE[i] ] = i;
+}
+
+module.exports = QRMath;
+
+return module.exports})();
+M['QRPolynomial']=(()=>{const module={exports:{}};var QRMath = req('./QRMath');
+
+function QRPolynomial(num, shift) {
+	if (num.length === undefined) {
+		throw new Error(num.length + "/" + shift);
+	}
+
+	var offset = 0;
+
+	while (offset < num.length && num[offset] === 0) {
+		offset++;
+	}
+
+	this.num = new Array(num.length - offset + shift);
+	for (var i = 0; i < num.length - offset; i++) {
+		this.num[i] = num[i + offset];
+	}
+}
+
+QRPolynomial.prototype = {
+
+	get : function(index) {
+		return this.num[index];
+	},
+	
+	getLength : function() {
+		return this.num.length;
+	},
+	
+	multiply : function(e) {
+	
+		var num = new Array(this.getLength() + e.getLength() - 1);
+	
+		for (var i = 0; i < this.getLength(); i++) {
+			for (var j = 0; j < e.getLength(); j++) {
+				num[i + j] ^= QRMath.gexp(QRMath.glog(this.get(i) ) + QRMath.glog(e.get(j) ) );
+			}
+		}
+	
+		return new QRPolynomial(num, 0);
+	},
+	
+	mod : function(e) {
+	
+		if (this.getLength() - e.getLength() < 0) {
+			return this;
+		}
+	
+		var ratio = QRMath.glog(this.get(0) ) - QRMath.glog(e.get(0) );
+	
+		var num = new Array(this.getLength() );
+		
+		for (var i = 0; i < this.getLength(); i++) {
+			num[i] = this.get(i);
+		}
+		
+		for (var x = 0; x < e.getLength(); x++) {
+			num[x] ^= QRMath.gexp(QRMath.glog(e.get(x) ) + ratio);
+		}
+	
+		// recursive call
+		return new QRPolynomial(num, 0).mod(e);
+	}
+};
+
+module.exports = QRPolynomial;
+
+return module.exports})();
+M['QRMaskPattern']=(()=>{const module={exports:{}};module.exports = {
+	PATTERN000 : 0,
+	PATTERN001 : 1,
+	PATTERN010 : 2,
+	PATTERN011 : 3,
+	PATTERN100 : 4,
+	PATTERN101 : 5,
+	PATTERN110 : 6,
+	PATTERN111 : 7
+};
+
+return module.exports})();
+M['QRErrorCorrectLevel']=(()=>{const module={exports:{}};module.exports = {
+	L : 1,
+	M : 0,
+	Q : 3,
+	H : 2
+};
+
+
+return module.exports})();
+M['QRRSBlock']=(()=>{const module={exports:{}};var QRErrorCorrectLevel = req('./QRErrorCorrectLevel');
+
+function QRRSBlock(totalCount, dataCount) {
+	this.totalCount = totalCount;
+	this.dataCount  = dataCount;
+}
+
+QRRSBlock.RS_BLOCK_TABLE = [
+
+	// L
+	// M
+	// Q
+	// H
+
+	// 1
+	[1, 26, 19],
+	[1, 26, 16],
+	[1, 26, 13],
+	[1, 26, 9],
+	
+	// 2
+	[1, 44, 34],
+	[1, 44, 28],
+	[1, 44, 22],
+	[1, 44, 16],
+
+	// 3
+	[1, 70, 55],
+	[1, 70, 44],
+	[2, 35, 17],
+	[2, 35, 13],
+
+	// 4		
+	[1, 100, 80],
+	[2, 50, 32],
+	[2, 50, 24],
+	[4, 25, 9],
+	
+	// 5
+	[1, 134, 108],
+	[2, 67, 43],
+	[2, 33, 15, 2, 34, 16],
+	[2, 33, 11, 2, 34, 12],
+	
+	// 6
+	[2, 86, 68],
+	[4, 43, 27],
+	[4, 43, 19],
+	[4, 43, 15],
+	
+	// 7		
+	[2, 98, 78],
+	[4, 49, 31],
+	[2, 32, 14, 4, 33, 15],
+	[4, 39, 13, 1, 40, 14],
+	
+	// 8
+	[2, 121, 97],
+	[2, 60, 38, 2, 61, 39],
+	[4, 40, 18, 2, 41, 19],
+	[4, 40, 14, 2, 41, 15],
+	
+	// 9
+	[2, 146, 116],
+	[3, 58, 36, 2, 59, 37],
+	[4, 36, 16, 4, 37, 17],
+	[4, 36, 12, 4, 37, 13],
+	
+	// 10		
+	[2, 86, 68, 2, 87, 69],
+	[4, 69, 43, 1, 70, 44],
+	[6, 43, 19, 2, 44, 20],
+	[6, 43, 15, 2, 44, 16],
+
+	// 11
+	[4, 101, 81],
+	[1, 80, 50, 4, 81, 51],
+	[4, 50, 22, 4, 51, 23],
+	[3, 36, 12, 8, 37, 13],
+
+	// 12
+	[2, 116, 92, 2, 117, 93],
+	[6, 58, 36, 2, 59, 37],
+	[4, 46, 20, 6, 47, 21],
+	[7, 42, 14, 4, 43, 15],
+
+	// 13
+	[4, 133, 107],
+	[8, 59, 37, 1, 60, 38],
+	[8, 44, 20, 4, 45, 21],
+	[12, 33, 11, 4, 34, 12],
+
+	// 14
+	[3, 145, 115, 1, 146, 116],
+	[4, 64, 40, 5, 65, 41],
+	[11, 36, 16, 5, 37, 17],
+	[11, 36, 12, 5, 37, 13],
+
+	// 15
+	[5, 109, 87, 1, 110, 88],
+	[5, 65, 41, 5, 66, 42],
+	[5, 54, 24, 7, 55, 25],
+	[11, 36, 12],
+
+	// 16
+	[5, 122, 98, 1, 123, 99],
+	[7, 73, 45, 3, 74, 46],
+	[15, 43, 19, 2, 44, 20],
+	[3, 45, 15, 13, 46, 16],
+
+	// 17
+	[1, 135, 107, 5, 136, 108],
+	[10, 74, 46, 1, 75, 47],
+	[1, 50, 22, 15, 51, 23],
+	[2, 42, 14, 17, 43, 15],
+
+	// 18
+	[5, 150, 120, 1, 151, 121],
+	[9, 69, 43, 4, 70, 44],
+	[17, 50, 22, 1, 51, 23],
+	[2, 42, 14, 19, 43, 15],
+
+	// 19
+	[3, 141, 113, 4, 142, 114],
+	[3, 70, 44, 11, 71, 45],
+	[17, 47, 21, 4, 48, 22],
+	[9, 39, 13, 16, 40, 14],
+
+	// 20
+	[3, 135, 107, 5, 136, 108],
+	[3, 67, 41, 13, 68, 42],
+	[15, 54, 24, 5, 55, 25],
+	[15, 43, 15, 10, 44, 16],
+
+	// 21
+	[4, 144, 116, 4, 145, 117],
+	[17, 68, 42],
+	[17, 50, 22, 6, 51, 23],
+	[19, 46, 16, 6, 47, 17],
+
+	// 22
+	[2, 139, 111, 7, 140, 112],
+	[17, 74, 46],
+	[7, 54, 24, 16, 55, 25],
+	[34, 37, 13],
+
+	// 23
+	[4, 151, 121, 5, 152, 122],
+	[4, 75, 47, 14, 76, 48],
+	[11, 54, 24, 14, 55, 25],
+	[16, 45, 15, 14, 46, 16],
+
+	// 24
+	[6, 147, 117, 4, 148, 118],
+	[6, 73, 45, 14, 74, 46],
+	[11, 54, 24, 16, 55, 25],
+	[30, 46, 16, 2, 47, 17],
+
+	// 25
+	[8, 132, 106, 4, 133, 107],
+	[8, 75, 47, 13, 76, 48],
+	[7, 54, 24, 22, 55, 25],
+	[22, 45, 15, 13, 46, 16],
+
+	// 26
+	[10, 142, 114, 2, 143, 115],
+	[19, 74, 46, 4, 75, 47],
+	[28, 50, 22, 6, 51, 23],
+	[33, 46, 16, 4, 47, 17],
+
+	// 27
+	[8, 152, 122, 4, 153, 123],
+	[22, 73, 45, 3, 74, 46],
+	[8, 53, 23, 26, 54, 24],
+	[12, 45, 15, 28, 46, 16],
+
+	// 28
+	[3, 147, 117, 10, 148, 118],
+	[3, 73, 45, 23, 74, 46],
+	[4, 54, 24, 31, 55, 25],
+	[11, 45, 15, 31, 46, 16],
+
+	// 29
+	[7, 146, 116, 7, 147, 117],
+	[21, 73, 45, 7, 74, 46],
+	[1, 53, 23, 37, 54, 24],
+	[19, 45, 15, 26, 46, 16],
+
+	// 30
+	[5, 145, 115, 10, 146, 116],
+	[19, 75, 47, 10, 76, 48],
+	[15, 54, 24, 25, 55, 25],
+	[23, 45, 15, 25, 46, 16],
+
+	// 31
+	[13, 145, 115, 3, 146, 116],
+	[2, 74, 46, 29, 75, 47],
+	[42, 54, 24, 1, 55, 25],
+	[23, 45, 15, 28, 46, 16],
+
+	// 32
+	[17, 145, 115],
+	[10, 74, 46, 23, 75, 47],
+	[10, 54, 24, 35, 55, 25],
+	[19, 45, 15, 35, 46, 16],
+
+	// 33
+	[17, 145, 115, 1, 146, 116],
+	[14, 74, 46, 21, 75, 47],
+	[29, 54, 24, 19, 55, 25],
+	[11, 45, 15, 46, 46, 16],
+
+	// 34
+	[13, 145, 115, 6, 146, 116],
+	[14, 74, 46, 23, 75, 47],
+	[44, 54, 24, 7, 55, 25],
+	[59, 46, 16, 1, 47, 17],
+
+	// 35
+	[12, 151, 121, 7, 152, 122],
+	[12, 75, 47, 26, 76, 48],
+	[39, 54, 24, 14, 55, 25],
+	[22, 45, 15, 41, 46, 16],
+
+	// 36
+	[6, 151, 121, 14, 152, 122],
+	[6, 75, 47, 34, 76, 48],
+	[46, 54, 24, 10, 55, 25],
+	[2, 45, 15, 64, 46, 16],
+
+	// 37
+	[17, 152, 122, 4, 153, 123],
+	[29, 74, 46, 14, 75, 47],
+	[49, 54, 24, 10, 55, 25],
+	[24, 45, 15, 46, 46, 16],
+
+	// 38
+	[4, 152, 122, 18, 153, 123],
+	[13, 74, 46, 32, 75, 47],
+	[48, 54, 24, 14, 55, 25],
+	[42, 45, 15, 32, 46, 16],
+
+	// 39
+	[20, 147, 117, 4, 148, 118],
+	[40, 75, 47, 7, 76, 48],
+	[43, 54, 24, 22, 55, 25],
+	[10, 45, 15, 67, 46, 16],
+
+	// 40
+	[19, 148, 118, 6, 149, 119],
+	[18, 75, 47, 31, 76, 48],
+	[34, 54, 24, 34, 55, 25],
+	[20, 45, 15, 61, 46, 16]
+];
+
+QRRSBlock.getRSBlocks = function(typeNumber, errorCorrectLevel) {
+	
+	var rsBlock = QRRSBlock.getRsBlockTable(typeNumber, errorCorrectLevel);
+	
+	if (rsBlock === undefined) {
+		throw new Error("bad rs block @ typeNumber:" + typeNumber + "/errorCorrectLevel:" + errorCorrectLevel);
+	}
+
+	var length = rsBlock.length / 3;
+	
+	var list = [];
+	
+	for (var i = 0; i < length; i++) {
+
+		var count = rsBlock[i * 3 + 0];
+		var totalCount = rsBlock[i * 3 + 1];
+		var dataCount  = rsBlock[i * 3 + 2];
+
+		for (var j = 0; j < count; j++) {
+			list.push(new QRRSBlock(totalCount, dataCount) );	
+		}
+	}
+	
+	return list;
+};
+
+QRRSBlock.getRsBlockTable = function(typeNumber, errorCorrectLevel) {
+
+	switch(errorCorrectLevel) {
+	case QRErrorCorrectLevel.L :
+		return QRRSBlock.RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 0];
+	case QRErrorCorrectLevel.M :
+		return QRRSBlock.RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 1];
+	case QRErrorCorrectLevel.Q :
+		return QRRSBlock.RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 2];
+	case QRErrorCorrectLevel.H :
+		return QRRSBlock.RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 3];
+	default :
+		return undefined;
+	}
+};
+
+module.exports = QRRSBlock;
+
+return module.exports})();
+M['QRBitBuffer']=(()=>{const module={exports:{}};function QRBitBuffer() {
+	this.buffer = [];
+	this.length = 0;
+}
+
+QRBitBuffer.prototype = {
+
+	get : function(index) {
+		var bufIndex = Math.floor(index / 8);
+		return ( (this.buffer[bufIndex] >>> (7 - index % 8) ) & 1) == 1;
+	},
+	
+	put : function(num, length) {
+		for (var i = 0; i < length; i++) {
+			this.putBit( ( (num >>> (length - i - 1) ) & 1) == 1);
+		}
+	},
+	
+	getLengthInBits : function() {
+		return this.length;
+	},
+	
+	putBit : function(bit) {
+	
+		var bufIndex = Math.floor(this.length / 8);
+		if (this.buffer.length <= bufIndex) {
+			this.buffer.push(0);
+		}
+	
+		if (bit) {
+			this.buffer[bufIndex] |= (0x80 >>> (this.length % 8) );
+		}
+	
+		this.length++;
+	}
+};
+
+module.exports = QRBitBuffer;
+
+return module.exports})();
+M['QR8bitByte']=(()=>{const module={exports:{}};var QRMode = req('./QRMode');
+
+function QR8bitByte(data) {
+	this.mode = QRMode.MODE_8BIT_BYTE;
+	this.data = data;
+}
+
+QR8bitByte.prototype = {
+
+	getLength : function() {
+		return this.data.length;
+	},
+	
+	write : function(buffer) {
+		for (var i = 0; i < this.data.length; i++) {
+			// not JIS ...
+			buffer.put(this.data.charCodeAt(i), 8);
+		}
+	}
+};
+
+module.exports = QR8bitByte;
+
+return module.exports})();
+M['QRUtil']=(()=>{const module={exports:{}};var QRMode = req('./QRMode');
+var QRPolynomial = req('./QRPolynomial');
+var QRMath = req('./QRMath');
+var QRMaskPattern = req('./QRMaskPattern');
+
+var QRUtil = {
+
+    PATTERN_POSITION_TABLE : [
+        [],
+        [6, 18],
+        [6, 22],
+        [6, 26],
+        [6, 30],
+        [6, 34],
+        [6, 22, 38],
+        [6, 24, 42],
+        [6, 26, 46],
+        [6, 28, 50],
+        [6, 30, 54],        
+        [6, 32, 58],
+        [6, 34, 62],
+        [6, 26, 46, 66],
+        [6, 26, 48, 70],
+        [6, 26, 50, 74],
+        [6, 30, 54, 78],
+        [6, 30, 56, 82],
+        [6, 30, 58, 86],
+        [6, 34, 62, 90],
+        [6, 28, 50, 72, 94],
+        [6, 26, 50, 74, 98],
+        [6, 30, 54, 78, 102],
+        [6, 28, 54, 80, 106],
+        [6, 32, 58, 84, 110],
+        [6, 30, 58, 86, 114],
+        [6, 34, 62, 90, 118],
+        [6, 26, 50, 74, 98, 122],
+        [6, 30, 54, 78, 102, 126],
+        [6, 26, 52, 78, 104, 130],
+        [6, 30, 56, 82, 108, 134],
+        [6, 34, 60, 86, 112, 138],
+        [6, 30, 58, 86, 114, 142],
+        [6, 34, 62, 90, 118, 146],
+        [6, 30, 54, 78, 102, 126, 150],
+        [6, 24, 50, 76, 102, 128, 154],
+        [6, 28, 54, 80, 106, 132, 158],
+        [6, 32, 58, 84, 110, 136, 162],
+        [6, 26, 54, 82, 110, 138, 166],
+        [6, 30, 58, 86, 114, 142, 170]
+    ],
+
+    G15 : (1 << 10) | (1 << 8) | (1 << 5) | (1 << 4) | (1 << 2) | (1 << 1) | (1 << 0),
+    G18 : (1 << 12) | (1 << 11) | (1 << 10) | (1 << 9) | (1 << 8) | (1 << 5) | (1 << 2) | (1 << 0),
+    G15_MASK : (1 << 14) | (1 << 12) | (1 << 10)    | (1 << 4) | (1 << 1),
+
+    getBCHTypeInfo : function(data) {
+        var d = data << 10;
+        while (QRUtil.getBCHDigit(d) - QRUtil.getBCHDigit(QRUtil.G15) >= 0) {
+            d ^= (QRUtil.G15 << (QRUtil.getBCHDigit(d) - QRUtil.getBCHDigit(QRUtil.G15) ) );    
+        }
+        return ( (data << 10) | d) ^ QRUtil.G15_MASK;
+    },
+
+    getBCHTypeNumber : function(data) {
+        var d = data << 12;
+        while (QRUtil.getBCHDigit(d) - QRUtil.getBCHDigit(QRUtil.G18) >= 0) {
+            d ^= (QRUtil.G18 << (QRUtil.getBCHDigit(d) - QRUtil.getBCHDigit(QRUtil.G18) ) );    
+        }
+        return (data << 12) | d;
+    },
+
+    getBCHDigit : function(data) {
+
+        var digit = 0;
+
+        while (data !== 0) {
+            digit++;
+            data >>>= 1;
+        }
+
+        return digit;
+    },
+
+    getPatternPosition : function(typeNumber) {
+        return QRUtil.PATTERN_POSITION_TABLE[typeNumber - 1];
+    },
+
+    getMask : function(maskPattern, i, j) {
+        
+        switch (maskPattern) {
+            
+        case QRMaskPattern.PATTERN000 : return (i + j) % 2 === 0;
+        case QRMaskPattern.PATTERN001 : return i % 2 === 0;
+        case QRMaskPattern.PATTERN010 : return j % 3 === 0;
+        case QRMaskPattern.PATTERN011 : return (i + j) % 3 === 0;
+        case QRMaskPattern.PATTERN100 : return (Math.floor(i / 2) + Math.floor(j / 3) ) % 2 === 0;
+        case QRMaskPattern.PATTERN101 : return (i * j) % 2 + (i * j) % 3 === 0;
+        case QRMaskPattern.PATTERN110 : return ( (i * j) % 2 + (i * j) % 3) % 2 === 0;
+        case QRMaskPattern.PATTERN111 : return ( (i * j) % 3 + (i + j) % 2) % 2 === 0;
+
+        default :
+            throw new Error("bad maskPattern:" + maskPattern);
+        }
+    },
+
+    getErrorCorrectPolynomial : function(errorCorrectLength) {
+
+        var a = new QRPolynomial([1], 0);
+
+        for (var i = 0; i < errorCorrectLength; i++) {
+            a = a.multiply(new QRPolynomial([1, QRMath.gexp(i)], 0) );
+        }
+
+        return a;
+    },
+
+    getLengthInBits : function(mode, type) {
+
+        if (1 <= type && type < 10) {
+
+            // 1 - 9
+
+            switch(mode) {
+            case QRMode.MODE_NUMBER     : return 10;
+            case QRMode.MODE_ALPHA_NUM  : return 9;
+            case QRMode.MODE_8BIT_BYTE  : return 8;
+            case QRMode.MODE_KANJI      : return 8;
+            default :
+                throw new Error("mode:" + mode);
+            }
+
+        } else if (type < 27) {
+
+            // 10 - 26
+
+            switch(mode) {
+            case QRMode.MODE_NUMBER     : return 12;
+            case QRMode.MODE_ALPHA_NUM  : return 11;
+            case QRMode.MODE_8BIT_BYTE  : return 16;
+            case QRMode.MODE_KANJI      : return 10;
+            default :
+                throw new Error("mode:" + mode);
+            }
+
+        } else if (type < 41) {
+
+            // 27 - 40
+
+            switch(mode) {
+            case QRMode.MODE_NUMBER     : return 14;
+            case QRMode.MODE_ALPHA_NUM  : return 13;
+            case QRMode.MODE_8BIT_BYTE  : return 16;
+            case QRMode.MODE_KANJI      : return 12;
+            default :
+                throw new Error("mode:" + mode);
+            }
+
+        } else {
+            throw new Error("type:" + type);
+        }
+    },
+
+    getLostPoint : function(qrCode) {
+        
+        var moduleCount = qrCode.getModuleCount();
+        var lostPoint = 0;
+        var row = 0; 
+        var col = 0;
+
+        
+        // LEVEL1
+        
+        for (row = 0; row < moduleCount; row++) {
+
+            for (col = 0; col < moduleCount; col++) {
+
+                var sameCount = 0;
+                var dark = qrCode.isDark(row, col);
+
+                for (var r = -1; r <= 1; r++) {
+
+                    if (row + r < 0 || moduleCount <= row + r) {
+                        continue;
+                    }
+
+                    for (var c = -1; c <= 1; c++) {
+
+                        if (col + c < 0 || moduleCount <= col + c) {
+                            continue;
+                        }
+
+                        if (r === 0 && c === 0) {
+                            continue;
+                        }
+
+                        if (dark === qrCode.isDark(row + r, col + c) ) {
+                            sameCount++;
+                        }
+                    }
+                }
+
+                if (sameCount > 5) {
+                    lostPoint += (3 + sameCount - 5);
+                }
+            }
+        }
+
+        // LEVEL2
+
+        for (row = 0; row < moduleCount - 1; row++) {
+            for (col = 0; col < moduleCount - 1; col++) {
+                var count = 0;
+                if (qrCode.isDark(row,     col    ) ) count++;
+                if (qrCode.isDark(row + 1, col    ) ) count++;
+                if (qrCode.isDark(row,     col + 1) ) count++;
+                if (qrCode.isDark(row + 1, col + 1) ) count++;
+                if (count === 0 || count === 4) {
+                    lostPoint += 3;
+                }
+            }
+        }
+
+        // LEVEL3
+
+        for (row = 0; row < moduleCount; row++) {
+            for (col = 0; col < moduleCount - 6; col++) {
+                if (qrCode.isDark(row, col) && 
+                        !qrCode.isDark(row, col + 1) && 
+                         qrCode.isDark(row, col + 2) && 
+                         qrCode.isDark(row, col + 3) && 
+                         qrCode.isDark(row, col + 4) && 
+                        !qrCode.isDark(row, col + 5) && 
+                         qrCode.isDark(row, col + 6) ) {
+                    lostPoint += 40;
+                }
+            }
+        }
+
+        for (col = 0; col < moduleCount; col++) {
+            for (row = 0; row < moduleCount - 6; row++) {
+                if (qrCode.isDark(row, col) &&
+                        !qrCode.isDark(row + 1, col) &&
+                         qrCode.isDark(row + 2, col) &&
+                         qrCode.isDark(row + 3, col) &&
+                         qrCode.isDark(row + 4, col) &&
+                        !qrCode.isDark(row + 5, col) &&
+                         qrCode.isDark(row + 6, col) ) {
+                    lostPoint += 40;
+                }
+            }
+        }
+
+        // LEVEL4
+        
+        var darkCount = 0;
+
+        for (col = 0; col < moduleCount; col++) {
+            for (row = 0; row < moduleCount; row++) {
+                if (qrCode.isDark(row, col) ) {
+                    darkCount++;
+                }
+            }
+        }
+        
+        var ratio = Math.abs(100 * darkCount / moduleCount / moduleCount - 50) / 5;
+        lostPoint += ratio * 10;
+
+        return lostPoint;       
+    }
+
+};
+
+module.exports = QRUtil;
+
+return module.exports})();
+M['index']=(()=>{const module={exports:{}};//---------------------------------------------------------------------
+// QRCode for JavaScript
+//
+// Copyright (c) 2009 Kazuhiko Arase
+//
+// URL: http://www.d-project.com/
+//
+// Licensed under the MIT license:
+//   http://www.opensource.org/licenses/mit-license.php
+//
+// The word "QR Code" is registered trademark of 
+// DENSO WAVE INCORPORATED
+//   http://www.denso-wave.com/qrcode/faqpatent-e.html
+//
+//---------------------------------------------------------------------
+// Modified to work in node for this project (and some refactoring)
+//---------------------------------------------------------------------
+
+var QR8bitByte = req('./QR8bitByte');
+var QRUtil = req('./QRUtil');
+var QRPolynomial = req('./QRPolynomial');
+var QRRSBlock = req('./QRRSBlock');
+var QRBitBuffer = req('./QRBitBuffer');
+
+function QRCode(typeNumber, errorCorrectLevel) {
+	this.typeNumber = typeNumber;
+	this.errorCorrectLevel = errorCorrectLevel;
+	this.modules = null;
+	this.moduleCount = 0;
+	this.dataCache = null;
+	this.dataList = [];
+}
+
+QRCode.prototype = {
+	
+	addData : function(data) {
+		var newData = new QR8bitByte(data);
+		this.dataList.push(newData);
+		this.dataCache = null;
+	},
+	
+	isDark : function(row, col) {
+		if (row < 0 || this.moduleCount <= row || col < 0 || this.moduleCount <= col) {
+			throw new Error(row + "," + col);
+		}
+		return this.modules[row][col];
+	},
+
+	getModuleCount : function() {
+		return this.moduleCount;
+	},
+	
+	make : function() {
+		// Calculate automatically typeNumber if provided is < 1
+		if (this.typeNumber < 1 ){
+			var typeNumber = 1;
+			for (typeNumber = 1; typeNumber < 40; typeNumber++) {
+				var rsBlocks = QRRSBlock.getRSBlocks(typeNumber, this.errorCorrectLevel);
+
+				var buffer = new QRBitBuffer();
+				var totalDataCount = 0;
+				for (var i = 0; i < rsBlocks.length; i++) {
+					totalDataCount += rsBlocks[i].dataCount;
+				}
+
+				for (var x = 0; x < this.dataList.length; x++) {
+					var data = this.dataList[x];
+					buffer.put(data.mode, 4);
+					buffer.put(data.getLength(), QRUtil.getLengthInBits(data.mode, typeNumber) );
+					data.write(buffer);
+				}
+				if (buffer.getLengthInBits() <= totalDataCount * 8)
+					break;
+			}
+			this.typeNumber = typeNumber;
+		}
+		this.makeImpl(false, this.getBestMaskPattern() );
+	},
+	
+	makeImpl : function(test, maskPattern) {
+		
+		this.moduleCount = this.typeNumber * 4 + 17;
+		this.modules = new Array(this.moduleCount);
+		
+		for (var row = 0; row < this.moduleCount; row++) {
+			
+			this.modules[row] = new Array(this.moduleCount);
+			
+			for (var col = 0; col < this.moduleCount; col++) {
+				this.modules[row][col] = null;//(col + row) % 3;
+			}
+		}
+	
+		this.setupPositionProbePattern(0, 0);
+		this.setupPositionProbePattern(this.moduleCount - 7, 0);
+		this.setupPositionProbePattern(0, this.moduleCount - 7);
+		this.setupPositionAdjustPattern();
+		this.setupTimingPattern();
+		this.setupTypeInfo(test, maskPattern);
+		
+		if (this.typeNumber >= 7) {
+			this.setupTypeNumber(test);
+		}
+	
+		if (this.dataCache === null) {
+			this.dataCache = QRCode.createData(this.typeNumber, this.errorCorrectLevel, this.dataList);
+		}
+	
+		this.mapData(this.dataCache, maskPattern);
+	},
+
+	setupPositionProbePattern : function(row, col)  {
+		
+		for (var r = -1; r <= 7; r++) {
+			
+			if (row + r <= -1 || this.moduleCount <= row + r) continue;
+			
+			for (var c = -1; c <= 7; c++) {
+				
+				if (col + c <= -1 || this.moduleCount <= col + c) continue;
+				
+				if ( (0 <= r && r <= 6 && (c === 0 || c === 6) ) || 
+                     (0 <= c && c <= 6 && (r === 0 || r === 6) ) || 
+                     (2 <= r && r <= 4 && 2 <= c && c <= 4) ) {
+					this.modules[row + r][col + c] = true;
+				} else {
+					this.modules[row + r][col + c] = false;
+				}
+			}		
+		}		
+	},
+	
+	getBestMaskPattern : function() {
+	
+		var minLostPoint = 0;
+		var pattern = 0;
+	
+		for (var i = 0; i < 8; i++) {
+			
+			this.makeImpl(true, i);
+	
+			var lostPoint = QRUtil.getLostPoint(this);
+	
+			if (i === 0 || minLostPoint >  lostPoint) {
+				minLostPoint = lostPoint;
+				pattern = i;
+			}
+		}
+	
+		return pattern;
+	},
+	
+	createMovieClip : function(target_mc, instance_name, depth) {
+	
+		var qr_mc = target_mc.createEmptyMovieClip(instance_name, depth);
+		var cs = 1;
+	
+		this.make();
+
+		for (var row = 0; row < this.modules.length; row++) {
+			
+			var y = row * cs;
+			
+			for (var col = 0; col < this.modules[row].length; col++) {
+	
+				var x = col * cs;
+				var dark = this.modules[row][col];
+			
+				if (dark) {
+					qr_mc.beginFill(0, 100);
+					qr_mc.moveTo(x, y);
+					qr_mc.lineTo(x + cs, y);
+					qr_mc.lineTo(x + cs, y + cs);
+					qr_mc.lineTo(x, y + cs);
+					qr_mc.endFill();
+				}
+			}
+		}
+		
+		return qr_mc;
+	},
+
+	setupTimingPattern : function() {
+		
+		for (var r = 8; r < this.moduleCount - 8; r++) {
+			if (this.modules[r][6] !== null) {
+				continue;
+			}
+			this.modules[r][6] = (r % 2 === 0);
+		}
+	
+		for (var c = 8; c < this.moduleCount - 8; c++) {
+			if (this.modules[6][c] !== null) {
+				continue;
+			}
+			this.modules[6][c] = (c % 2 === 0);
+		}
+	},
+	
+	setupPositionAdjustPattern : function() {
+	
+		var pos = QRUtil.getPatternPosition(this.typeNumber);
+		
+		for (var i = 0; i < pos.length; i++) {
+		
+			for (var j = 0; j < pos.length; j++) {
+			
+				var row = pos[i];
+				var col = pos[j];
+				
+				if (this.modules[row][col] !== null) {
+					continue;
+				}
+				
+				for (var r = -2; r <= 2; r++) {
+				
+					for (var c = -2; c <= 2; c++) {
+					
+						if (Math.abs(r) === 2 || 
+                            Math.abs(c) === 2 ||
+                            (r === 0 && c === 0) ) {
+							this.modules[row + r][col + c] = true;
+						} else {
+							this.modules[row + r][col + c] = false;
+						}
+					}
+				}
+			}
+		}
+	},
+	
+	setupTypeNumber : function(test) {
+	
+		var bits = QRUtil.getBCHTypeNumber(this.typeNumber);
+        var mod;
+	
+		for (var i = 0; i < 18; i++) {
+			mod = (!test && ( (bits >> i) & 1) === 1);
+			this.modules[Math.floor(i / 3)][i % 3 + this.moduleCount - 8 - 3] = mod;
+		}
+	
+		for (var x = 0; x < 18; x++) {
+			mod = (!test && ( (bits >> x) & 1) === 1);
+			this.modules[x % 3 + this.moduleCount - 8 - 3][Math.floor(x / 3)] = mod;
+		}
+	},
+	
+	setupTypeInfo : function(test, maskPattern) {
+	
+		var data = (this.errorCorrectLevel << 3) | maskPattern;
+		var bits = QRUtil.getBCHTypeInfo(data);
+        var mod;
+	
+		// vertical		
+		for (var v = 0; v < 15; v++) {
+	
+			mod = (!test && ( (bits >> v) & 1) === 1);
+	
+			if (v < 6) {
+				this.modules[v][8] = mod;
+			} else if (v < 8) {
+				this.modules[v + 1][8] = mod;
+			} else {
+				this.modules[this.moduleCount - 15 + v][8] = mod;
+			}
+		}
+	
+		// horizontal
+		for (var h = 0; h < 15; h++) {
+	
+			mod = (!test && ( (bits >> h) & 1) === 1);
+			
+			if (h < 8) {
+				this.modules[8][this.moduleCount - h - 1] = mod;
+			} else if (h < 9) {
+				this.modules[8][15 - h - 1 + 1] = mod;
+			} else {
+				this.modules[8][15 - h - 1] = mod;
+			}
+		}
+	
+		// fixed module
+		this.modules[this.moduleCount - 8][8] = (!test);
+	
+	},
+	
+	mapData : function(data, maskPattern) {
+		
+		var inc = -1;
+		var row = this.moduleCount - 1;
+		var bitIndex = 7;
+		var byteIndex = 0;
+		
+		for (var col = this.moduleCount - 1; col > 0; col -= 2) {
+	
+			if (col === 6) col--;
+	
+			while (true) {
+	
+				for (var c = 0; c < 2; c++) {
+					
+					if (this.modules[row][col - c] === null) {
+						
+						var dark = false;
+	
+						if (byteIndex < data.length) {
+							dark = ( ( (data[byteIndex] >>> bitIndex) & 1) === 1);
+						}
+	
+						var mask = QRUtil.getMask(maskPattern, row, col - c);
+	
+						if (mask) {
+							dark = !dark;
+						}
+						
+						this.modules[row][col - c] = dark;
+						bitIndex--;
+	
+						if (bitIndex === -1) {
+							byteIndex++;
+							bitIndex = 7;
+						}
+					}
+				}
+								
+				row += inc;
+	
+				if (row < 0 || this.moduleCount <= row) {
+					row -= inc;
+					inc = -inc;
+					break;
+				}
+			}
+		}
+		
+	}
+
+};
+
+QRCode.PAD0 = 0xEC;
+QRCode.PAD1 = 0x11;
+
+QRCode.createData = function(typeNumber, errorCorrectLevel, dataList) {
+	
+	var rsBlocks = QRRSBlock.getRSBlocks(typeNumber, errorCorrectLevel);
+	
+	var buffer = new QRBitBuffer();
+	
+	for (var i = 0; i < dataList.length; i++) {
+		var data = dataList[i];
+		buffer.put(data.mode, 4);
+		buffer.put(data.getLength(), QRUtil.getLengthInBits(data.mode, typeNumber) );
+		data.write(buffer);
+	}
+
+	// calc num max data.
+	var totalDataCount = 0;
+	for (var x = 0; x < rsBlocks.length; x++) {
+		totalDataCount += rsBlocks[x].dataCount;
+	}
+
+	if (buffer.getLengthInBits() > totalDataCount * 8) {
+		throw new Error("code length overflow. (" + 
+            buffer.getLengthInBits() + 
+            ">" +  
+            totalDataCount * 8 + 
+            ")");
+	}
+
+	// end code
+	if (buffer.getLengthInBits() + 4 <= totalDataCount * 8) {
+		buffer.put(0, 4);
+	}
+
+	// padding
+	while (buffer.getLengthInBits() % 8 !== 0) {
+		buffer.putBit(false);
+	}
+
+	// padding
+	while (true) {
+		
+		if (buffer.getLengthInBits() >= totalDataCount * 8) {
+			break;
+		}
+		buffer.put(QRCode.PAD0, 8);
+		
+		if (buffer.getLengthInBits() >= totalDataCount * 8) {
+			break;
+		}
+		buffer.put(QRCode.PAD1, 8);
+	}
+
+	return QRCode.createBytes(buffer, rsBlocks);
+};
+
+QRCode.createBytes = function(buffer, rsBlocks) {
+
+	var offset = 0;
+	
+	var maxDcCount = 0;
+	var maxEcCount = 0;
+	
+	var dcdata = new Array(rsBlocks.length);
+	var ecdata = new Array(rsBlocks.length);
+	
+	for (var r = 0; r < rsBlocks.length; r++) {
+
+		var dcCount = rsBlocks[r].dataCount;
+		var ecCount = rsBlocks[r].totalCount - dcCount;
+
+		maxDcCount = Math.max(maxDcCount, dcCount);
+		maxEcCount = Math.max(maxEcCount, ecCount);
+		
+		dcdata[r] = new Array(dcCount);
+		
+		for (var i = 0; i < dcdata[r].length; i++) {
+			dcdata[r][i] = 0xff & buffer.buffer[i + offset];
+		}
+		offset += dcCount;
+		
+		var rsPoly = QRUtil.getErrorCorrectPolynomial(ecCount);
+		var rawPoly = new QRPolynomial(dcdata[r], rsPoly.getLength() - 1);
+
+		var modPoly = rawPoly.mod(rsPoly);
+		ecdata[r] = new Array(rsPoly.getLength() - 1);
+		for (var x = 0; x < ecdata[r].length; x++) {
+            var modIndex = x + modPoly.getLength() - ecdata[r].length;
+			ecdata[r][x] = (modIndex >= 0)? modPoly.get(modIndex) : 0;
+		}
+
+	}
+	
+	var totalCodeCount = 0;
+	for (var y = 0; y < rsBlocks.length; y++) {
+		totalCodeCount += rsBlocks[y].totalCount;
+	}
+
+	var data = new Array(totalCodeCount);
+	var index = 0;
+
+	for (var z = 0; z < maxDcCount; z++) {
+		for (var s = 0; s < rsBlocks.length; s++) {
+			if (z < dcdata[s].length) {
+				data[index++] = dcdata[s][z];
+			}
+		}
+	}
+
+	for (var xx = 0; xx < maxEcCount; xx++) {
+		for (var t = 0; t < rsBlocks.length; t++) {
+			if (xx < ecdata[t].length) {
+				data[index++] = ecdata[t][xx];
+			}
+		}
+	}
+
+	return data;
+
+};
+
+module.exports = QRCode;
+
+return module.exports})();
+return {QRCode:M['index'],ECL:M['QRErrorCorrectLevel']}})();
+</script>
+<script>
+{
+const IN_ART=!!window.claude||/claude|anthropic/i.test(location.hostname);
+const HOSTED=/^https?:$/.test(location.protocol)&&!IN_ART;
+const SITE=HOSTED?new URL('./',location.href).href:null;
+let _dp=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();_dp=e;const b=document.getElementById('inst');if(b)b.hidden=false});
+document.addEventListener('click',e=>{if(e.target.id==='inst'&&_dp){_dp.prompt();_dp.userChoice.finally(()=>{_dp=null;e.target.hidden=true})}});
+if(HOSTED&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+
+const KEY='yakrit90-demo-v2';
+const SNAP='<!DOCTYPE html>\n'+document.documentElement.outerHTML;
+const today=new Date();today.setHours(0,0,0,0);
+const ds=n=>{const d=new Date(today);d.setDate(d.getDate()-n);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const parse=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const daysBetween=(a,b)=>Math.round((parse(b)-parse(a))/864e5);
+const todayS=ds(0);
+const dmy=s=>s?s.split('-').reverse().join('-'):'';
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const yid=p=>'YK-OD-'+String(p.id).padStart(4,'0');
+const short=n=>String(n).replace(/\s*\(.*\)\s*/,'').trim();
+
+/* ---------- languages (ASHA screen and reminders) ---------- */
+const T={
+ en:{name:'English',title:'My patients this week',sub:'People who still need their next step',add:'Add person at risk',need:'need a next step',missed:'missed their date',sScan:'Liver scan pending',sScan2:'Repeat liver scan pending',sDoc:'Doctor visit pending',sDone:'Doctor has decided',overdue:'Overdue',day:'Day',since:'since identified',due:'date',empty:'Every patient has a doctor’s decision. Well done.',hosp:'District Hospital',org:'Mission Yakrit',
+  mScan:'Namaskar {n}. Your liver scan is on {d}. Please come to the {p}. – {a}, {o}',mDoc:'Namaskar {n}. Please bring your liver report and meet the doctor at the {p} on {d}. – {a}, {o}'},
+ hi:{name:'हिन्दी',title:'इस हफ़्ते के मेरे मरीज़',sub:'जिनका अगला कदम अभी बाकी है',add:'जोखिम वाले व्यक्ति को जोड़ें',need:'अगला कदम बाकी',missed:'तारीख़ छूट गई',sScan:'लिवर जाँच बाकी',sScan2:'लिवर जाँच दोबारा करनी है',sDoc:'डॉक्टर से मिलना बाकी',sDone:'डॉक्टर ने निर्णय ले लिया',overdue:'देर हो गई',day:'दिन',since:'पहचान के बाद',due:'तारीख़',empty:'सभी मरीज़ों पर डॉक्टर का निर्णय हो गया है। बहुत अच्छा।',hosp:'ज़िला अस्पताल',org:'मिशन यकृत',
+  mScan:'नमस्ते {n}। आपकी लिवर जाँच {d} को है। कृपया {p} आएँ। – {a}, {o}',mDoc:'नमस्ते {n}। कृपया {d} को अपनी लिवर रिपोर्ट लेकर {p} में डॉक्टर से मिलें। – {a}, {o}'},
+ or:{name:'ଓଡ଼ିଆ',title:'ଏହି ସପ୍ତାହର ମୋ ରୋଗୀ',sub:'ଯାହାଙ୍କର ପରବର୍ତ୍ତୀ ପଦକ୍ଷେପ ବାକି ଅଛି',add:'ବିପଦ ଥିବା ବ୍ୟକ୍ତିଙ୍କୁ ଯୋଡନ୍ତୁ',need:'ପରବର୍ତ୍ତୀ ପଦକ୍ଷେପ ବାକି',missed:'ତାରିଖ ଛାଡିଗଲା',sScan:'ଯକୃତ ପରୀକ୍ଷା ବାକି',sScan2:'ଯକୃତ ପରୀକ୍ଷା ପୁଣି କରିବାକୁ ହେବ',sDoc:'ଡାକ୍ତରଙ୍କୁ ଦେଖାଇବା ବାକି',sDone:'ଡାକ୍ତର ନିଷ୍ପତ୍ତି ନେଇଛନ୍ତି',overdue:'ବିଳମ୍ବ',day:'ଦିନ',since:'ଚିହ୍ନଟ ପରେ',due:'ତାରିଖ',empty:'ସମସ୍ତ ରୋଗୀଙ୍କ ପାଇଁ ଡାକ୍ତର ନିଷ୍ପତ୍ତି ନେଇସାରିଛନ୍ତି। ବହୁତ ଭଲ।',hosp:'ଜିଲ୍ଲା ଡାକ୍ତରଖାନା',org:'ମିଶନ ଯକୃତ',
+  mScan:'ନମସ୍କାର {n}। ଆପଣଙ୍କ ଯକୃତ ପରୀକ୍ଷା {d} ତାରିଖରେ ଅଛି। ଦୟାକରି {p}କୁ ଆସନ୍ତୁ। – {a}, {o}',mDoc:'ନମସ୍କାର {n}। ଦୟାକରି {d} ତାରିଖରେ ଆପଣଙ୍କ ଯକୃତ ରିପୋର୍ଟ ନେଇ {p}ରେ ଡାକ୍ତରଙ୍କୁ ଦେଖାନ୍ତୁ। – {a}, {o}'},
+ bn:{name:'বাংলা',title:'এই সপ্তাহে আমার রোগী',sub:'যাঁদের পরের ধাপ এখনও বাকি',add:'ঝুঁকিতে থাকা ব্যক্তিকে যোগ করুন',need:'পরের ধাপ বাকি',missed:'তারিখ পেরিয়ে গেছে',sScan:'লিভার পরীক্ষা বাকি',sScan2:'লিভার পরীক্ষা আবার করতে হবে',sDoc:'ডাক্তার দেখানো বাকি',sDone:'ডাক্তার সিদ্ধান্ত নিয়েছেন',overdue:'দেরি হয়েছে',day:'দিন',since:'শনাক্তের পর',due:'তারিখ',empty:'সব রোগীর জন্য ডাক্তার সিদ্ধান্ত নিয়েছেন। খুব ভালো।',hosp:'জেলা হাসপাতাল',org:'মিশন যকৃত',
+  mScan:'নমস্কার {n}। আপনার লিভার পরীক্ষা {d} তারিখে। অনুগ্রহ করে {p}-এ আসুন। – {a}, {o}',mDoc:'নমস্কার {n}। অনুগ্রহ করে {d} তারিখে লিভার রিপোর্ট নিয়ে {p}-এ ডাক্তার দেখান। – {a}, {o}'}
+};
+
+/* ---------- Kavach care bundle ---------- */
+const has=(p,c)=>p.causes.includes(c);
+const adv=p=>p.lsm&&p.lsm.reliable&&p.lsm.kpa>=15;
+const KAV=[
+ {k:'screen',g:'Protect',t:'HBsAg and anti-HCV tested',w:p=>!has(p,'HBV')&&!has(p,'HCV')},
+ {k:'vax',g:'Protect',t:'Hepatitis B vaccine offered',s:'If HBsAg negative and not immune',w:p=>!has(p,'HBV')},
+ {k:'meds',g:'Protect',t:'Advised to avoid unprescribed herbal and liver-toxic medicines',w:()=>true},
+ {k:'alc',g:'Treat',t:'Alcohol: brief advice and link to de-addiction service',w:p=>has(p,'Alcohol')},
+ {k:'met',g:'Treat',t:'Diabetes, blood pressure and lipids reviewed',w:p=>has(p,'Diabetes')||has(p,'Obesity')},
+ {k:'wt',g:'Treat',t:'Diet and activity advice; weight-loss goal set',w:p=>has(p,'Diabetes')||has(p,'Obesity')},
+ {k:'viral',g:'Treat',t:'Assessed for antiviral treatment under NVHCP',w:p=>has(p,'HBV')||has(p,'HCV')},
+ {k:'fam',g:'Treat',t:'Household contacts tested and vaccinated for hepatitis B',w:p=>has(p,'HBV')},
+ {k:'hcc',g:'Prevent',t:'Liver cancer surveillance: ultrasound every 6 months',s:'Liver stiffness 15 kPa or more: advanced disease likely',w:adv},
+ {k:'ph',g:'Prevent',t:'Portal hypertension check as per Baveno VII',s:'Endoscopy or beta-blocker decision by the doctor',w:adv},
+ {k:'rare',g:'Prevent',t:'Rarer causes considered',s:'Wilson disease, autoimmune hepatitis, haemochromatosis, Budd-Chiari, drugs: refer to the tertiary centre',w:p=>has(p,'Not specified')||p.age<40}
+];
+const kavItems=p=>KAV.filter(i=>i.w(p));
+const kavDone=p=>kavItems(p).filter(i=>(p.kavach||{})[i.k]).length;
+const kavFull=p=>kavItems(p).length>0&&kavDone(p)===kavItems(p).length;
+
+const seed=()=>[
+ {id:1,name:'Ravi (illustrative)',age:45,sex:'M',village:'Balipatna',area:'Rural',entry:'NP-NCD',causes:['Diabetes','Alcohol','HBV'],idDate:ds(34),labs:{ast:62,alt:48,plt:148,wc:98,bmi:27.1,dm:1},lsm:{kpa:11.2,method:'2D-SWE',reliable:true,date:ds(20)},decision:null,next:'Specialist review',due:ds(-4),cho:'CHO Sabita',asha:'ASHA Rina',kavach:{meds:ds(30)},log:[{d:ds(34),t:'Identified at NP-NCD clinic'},{d:ds(20),t:'Elastography at district hospital: 11.2 kPa'},{d:ds(9),t:'ASHA call: referral slip not used, no transport'}]},
+ {id:2,name:'Sunita M.',age:52,sex:'F',village:'Jatni',area:'Rural',entry:'NP-NCD',causes:['Diabetes','Obesity'],idDate:ds(61),labs:{ast:38,alt:41,plt:210,wc:96,bmi:31.4,dm:1},lsm:{kpa:6.1,method:'2D-SWE',reliable:true,date:ds(40)},decision:{type:'Routine follow-up, lifestyle care',date:ds(38),by:'MO Dr Das'},next:'Repeat assessment as per protocol',due:null,cho:'CHO Sabita',asha:'ASHA Rina',kavach:{screen:ds(38),vax:ds(38),meds:ds(38),met:ds(38),wt:ds(38)},log:[{d:ds(61),t:'Identified at NCD screening'}]},
+ {id:3,name:'Pradeep K.',age:39,sex:'M',village:'Khurda',area:'Urban',entry:'NVHCP',causes:['HBV'],idDate:ds(48),labs:{ast:44,alt:66,plt:190,wc:84,bmi:23,dm:0},lsm:null,decision:null,next:'Fibrosis assessment',due:ds(3),cho:'CHO Manoj',asha:'ASHA Lata',kavach:{},log:[{d:ds(48),t:'HBsAg positive, NVHCP centre'}]},
+ {id:4,name:'Gita P.',age:58,sex:'F',village:'Pipili',area:'Rural',entry:'NVHCP',causes:['HCV'],idDate:ds(120),labs:{ast:70,alt:58,plt:112,wc:80,bmi:22,dm:0},lsm:{kpa:16.8,method:'FibroScan',reliable:true,date:ds(98)},decision:{type:'Cause-specific treatment started (DAA)',date:ds(84),by:'Specialist'},next:'SVR12; HCC surveillance',due:null,cho:'CHO Manoj',asha:'ASHA Lata',kavach:{vax:ds(84),meds:ds(84),viral:ds(84),hcc:ds(80)},log:[{d:ds(120),t:'Anti-HCV positive'}]},
+ {id:5,name:'Bikash S.',age:47,sex:'M',village:'Balipatna',area:'Rural',entry:'Alcohol service',causes:['Alcohol'],idDate:ds(105),labs:{ast:96,alt:52,plt:132,wc:90,bmi:24,dm:0},lsm:null,decision:null,next:'Fibrosis assessment',due:ds(60),cho:'CHO Sabita',asha:'ASHA Rina',kavach:{alc:ds(100)},log:[{d:ds(105),t:'AUDIT-C high, de-addiction centre'},{d:ds(70),t:'Missed scan date'}]},
+ {id:6,name:'Anita D.',age:44,sex:'F',village:'Bhubaneswar',area:'Urban',entry:'NP-NCD',causes:['Diabetes'],idDate:ds(130),labs:{ast:30,alt:35,plt:250,wc:88,bmi:26,dm:1},lsm:{kpa:5.2,method:'2D-SWE',reliable:true,date:ds(110)},decision:{type:'Routine follow-up, lifestyle care',date:ds(108),by:'MO Dr Das'},next:'Repeat assessment as per protocol',due:null,cho:'CHO Manoj',asha:'ASHA Lata',kavach:{screen:ds(108),meds:ds(108),met:ds(108)},log:[]},
+ {id:7,name:'Ramesh B.',age:61,sex:'M',village:'Jatni',area:'Rural',entry:'ASHA visit',causes:['Alcohol','Diabetes'],idDate:ds(140),labs:{ast:88,alt:40,plt:98,wc:95,bmi:25,dm:1},lsm:{kpa:19.5,method:'FibroScan',reliable:true,date:ds(100)},decision:{type:'Specialist referral completed',date:ds(31),by:'Specialist'},next:'Carvedilol; HCC surveillance',due:null,cho:'CHO Sabita',asha:'ASHA Rina',kavach:{screen:ds(31),alc:ds(31),met:ds(31),hcc:ds(31),ph:ds(31)},log:[{d:ds(140),t:'Identified on home visit'}]},
+ {id:8,name:'Meena R.',age:36,sex:'F',village:'Khurda',area:'Urban',entry:'NVHCP',causes:['HBV'],idDate:ds(96),labs:{ast:28,alt:30,plt:230,wc:78,bmi:22,dm:0},lsm:{kpa:5.6,method:'2D-SWE',reliable:true,date:ds(80)},decision:{type:'Monitor as per NVHCP (not yet eligible)',date:ds(70),by:'MO Dr Das'},next:'HBV DNA as per NVHCP',due:null,cho:'CHO Manoj',asha:'ASHA Lata',kavach:{meds:ds(70),viral:ds(70),fam:ds(60),rare:ds(70)},log:[]},
+ {id:9,name:'Sanjay T.',age:50,sex:'M',village:'Pipili',area:'Rural',entry:'NP-NCD',causes:['Diabetes','Obesity'],idDate:ds(112),labs:{ast:41,alt:55,plt:180,wc:104,bmi:32,dm:1},lsm:null,decision:null,next:'Fibrosis assessment',due:ds(80),cho:'CHO Sabita',asha:'ASHA Rina',kavach:{},log:[{d:ds(112),t:'Identified at NCD clinic'}]},
+ {id:10,name:'Lalita N.',age:55,sex:'F',village:'Bhubaneswar',area:'Urban',entry:'NP-NCD',causes:['Diabetes'],idDate:ds(100),labs:{ast:35,alt:33,plt:200,wc:92,bmi:28,dm:1},lsm:{kpa:7.4,method:'2D-SWE',reliable:true,date:ds(85)},decision:{type:'Routine follow-up, lifestyle care',date:ds(82),by:'MO Dr Das'},next:'Repeat as per protocol',due:null,cho:'CHO Manoj',asha:'ASHA Lata',kavach:{screen:ds(82),vax:ds(82),meds:ds(82),met:ds(82),wt:ds(82)},log:[]},
+ {id:11,name:'Kishore J.',age:42,sex:'M',village:'Jatni',area:'Rural',entry:'Alcohol service',causes:['Alcohol'],idDate:ds(12),labs:{ast:74,alt:50,plt:160,wc:86,bmi:23,dm:0},lsm:null,decision:null,next:'Fibrosis assessment',due:ds(5),cho:'CHO Sabita',asha:'ASHA Rina',kavach:{},log:[]},
+ {id:12,name:'Pushpa S.',age:48,sex:'F',village:'Pipili',area:'Rural',entry:'ASHA visit',causes:['Diabetes','HBV'],idDate:ds(26),labs:{ast:50,alt:61,plt:170,wc:91,bmi:27,dm:1},lsm:{kpa:9.8,method:'2D-SWE',reliable:false,date:ds(10)},decision:null,next:'Confirmatory FibroScan (unreliable reading)',due:ds(-7),cho:'CHO Sabita',asha:'ASHA Rina',kavach:{},log:[]}
+];
+const lateSeed=[{name:'Jagannath P., 57',d:ds(25),pres:'First presentation with ascites',miss:'Identified at NP-NCD 2023; never staged',fix:'Add elastography slot to NCD clinic day'},{name:'Rabi M., 49',d:ds(58),pres:'Variceal bleed',miss:'Staged 16 kPa; referral not completed',fix:'CHO weekly list now includes all ≥ 8 kPa awaiting review'}];
+const fresh=()=>({role:'cho',pts:seed(),late:lateSeed,nextId:13,lang:'en'});
+
+let S;
+const load=()=>{try{const r=localStorage.getItem(KEY);if(r)return JSON.parse(r)}catch(e){}return fresh()};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+S=load();S.lang=S.lang||'en';
+const L=()=>T[S.lang]||T.en;
+
+const FIB4=p=>{const l=p.labs;if(!l.ast||!l.alt||!l.plt)return null;return p.age*l.ast/(l.plt*Math.sqrt(l.alt))};
+const MAF5=p=>{const l=p.labs;if(!l.ast||!l.plt||!l.wc||!l.bmi)return null;return -11.3674+0.0282*l.wc-0.1761*l.bmi+0.0019*l.wc*l.bmi+2.0762*(l.dm?1:0)+2.9207*Math.log(l.ast)-0.0059*l.plt};
+const fibBand=v=>v==null?'':v<1.3?'low':v>2.67?'high':'indeterminate';
+
+const sKey=p=>p.decision?'sDone':p.lsm?(p.lsm.reliable?'sDoc':'sScan2'):'sScan';
+const status=p=>p.decision?'Decision documented':p.lsm?(p.lsm.reliable?'Awaiting clinical decision':'Repeat assessment needed'):'Awaiting fibrosis assessment';
+const daysOpen=p=>daysBetween(p.idDate,p.decision?p.decision.date:todayS);
+const within90=p=>p.decision&&daysBetween(p.idDate,p.decision.date)<=90;
+const overdue=p=>!p.decision&&p.due&&daysBetween(p.due,todayS)>0;
+const goTo=p=>!p.lsm||!p.lsm.reliable?'Elastography clinic, District Hospital':!p.decision?'Medical officer, liver clinic, District Hospital':'As advised by the doctor';
+
+const toast=t=>{const el=document.getElementById('toast');el.textContent=t;el.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>el.style.display='none',2400)};
+
+/* ---------- QR ---------- */
+const qrSvg=(text,cls)=>{const q=new QRLIB.QRCode(-1,QRLIB.ECL.M);q.addData(text);q.make();const n=q.getModuleCount(),m=2;let d='';
+ for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))d+=`M${c+m} ${r+m}h1v1h-1z`;
+ return `<svg class="${cls||'qr'}" viewBox="0 0 ${n+2*m} ${n+2*m}" shape-rendering="crispEdges" role="img" aria-label="QR code"><rect width="100%" height="100%" fill="#fff"/><path d="${d}" fill="#000"/></svg>`};
+const qrMatrix=text=>{const q=new QRLIB.QRCode(-1,QRLIB.ECL.M);q.addData(text);q.make();return q};
+
+/* ---------- downloads (capability) ---------- */
+let DL=null;
+(async()=>{try{if(window.claude&&window.claude.use){DL=await window.claude.use('downloads');if(DL)render()}}catch(e){DL=null}})();
+const canSave=()=>!!DL||!IN_ART;
+const saveFile=async(filename,data)=>{if(!DL){if(IN_ART){toast('Saving files is not available here');return false}
+ try{const b=data instanceof Blob?data:new Blob([data],{type:'text/html'}),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('Saved');return true}catch(e){toast('Could not save');return false}}
+ try{await DL.save({filename,data});toast('Saved');return true}catch(e){toast(e&&e.code==='declined'?'Not saved':'Could not save here: try a browser on a computer');return false}};
+
+const card=p=>{const d=daysOpen(p),cls=p.decision?'ok':d>60||overdue(p)?'late':'',n=kavItems(p).length;
+ return `<button class="card" data-open="${p.id}"><div><h3>${esc(p.name)} <span class="meta">${p.age}${esc(p.sex)} · ${esc(p.village)}</span></h3>
+ <div class="meta">${esc(status(p))} · Next: ${esc(p.next)}${p.due&&!p.decision?' · due '+esc(dmy(p.due)):''}</div>
+ <div>${p.causes.map(c=>`<span class="tag l">${esc(c)}</span>`).join('')}<span class="tag">${esc(p.entry)}</span><span class="tag t">Kavach ${kavDone(p)}/${n}</span>${overdue(p)?'<span class="tag a">Overdue</span>':''}</div></div>
+ <div class="day ${cls}"><b>Day ${d}</b><span>${p.decision?(within90(p)?'within 90':'after 90'):'since identified'}</span></div></button>`};
+const cardL=p=>{const t=L(),d=daysOpen(p),cls=d>60||overdue(p)?'late':'';
+ return `<button class="card" data-open="${p.id}"><div><h3>${esc(p.name)} <span class="meta">${p.age}${esc(p.sex)} · ${esc(p.village)}</span></h3>
+ <div class="meta">${esc(t[sKey(p)])}${p.due?' · '+esc(t.due)+' '+esc(dmy(p.due)):''}</div>
+ <div>${p.causes.map(c=>`<span class="tag l">${esc(c)}</span>`).join('')}${overdue(p)?`<span class="tag a">${esc(t.overdue)}</span>`:''}</div></div>
+ <div class="day ${cls}"><b>${esc(t.day)} ${d}</b><span>${esc(t.since)}</span></div></button>`};
+
+const views={
+ asha(){const t=L(),mine=S.pts.filter(p=>p.asha==='ASHA Rina'&&!p.decision).sort((a,b)=>overdue(b)-overdue(a)||daysOpen(b)-daysOpen(a));
+  return `<div class="head"><div><h1>${esc(t.title)}</h1><p>ASHA Rina · ${esc(t.sub)}</p></div>
+  <select class="lang" id="lang" aria-label="Language">${Object.entries(T).map(([k,v])=>`<option value="${k}"${k===S.lang?' selected':''}>${v.name}</option>`).join('')}</select>
+  <button class="btn" data-add>${esc(t.add)}</button></div>
+  <div class="stats"><div class="stat"><b>${mine.length}</b><span>${esc(t.need)}</span></div><div class="stat"><b>${mine.filter(overdue).length}</b><span>${esc(t.missed)}</span></div></div>
+  <div class="list">${mine.map(cardL).join('')||`<p class="empty">${esc(t.empty)}</p>`}</div>
+  <p class="note">Odia, Hindi and Bengali text to be checked by local health staff before field use.</p>`},
+ cho(){const q=(S.q||'').toLowerCase();let ps=S.pts.filter(p=>!S.f||S.f==='all'||(S.f==='open'&&!p.decision)||(S.f==='over'&&overdue(p))||(S.f==='done'&&p.decision));
+  if(q)ps=ps.filter(p=>(p.name+p.village+p.causes.join()+yid(p)).toLowerCase().includes(q));
+  ps.sort((a,b)=>(!!a.decision-!!b.decision)||daysOpen(b)-daysOpen(a));
+  const open=S.pts.filter(p=>!p.decision);
+  return `<div class="head"><div><h1>Pending referrals</h1><p>CHO worklist · sorted by days waiting</p></div><button class="btn" data-add>Add person at risk</button></div>
+  <div class="stats"><div class="stat"><b>${open.length}</b><span>open pathways</span></div><div class="stat"><b>${open.filter(overdue).length}</b><span>past due date</span></div><div class="stat"><b>${open.filter(p=>daysOpen(p)>60).length}</b><span>open over 60 days</span></div></div>
+  <div class="filters"><select id="f" aria-label="Filter"><option value="open">Open</option><option value="over">Overdue</option><option value="done">Decision documented</option><option value="all">All</option></select><input id="q" type="search" placeholder="Search name, village, cause or Yakrit ID" value="${esc(S.q||'')}"></div>
+  <div class="list">${ps.map(card).join('')||'<p class="empty">No patients match.</p>'}</div>`},
+ doctor(){const ps=S.pts.filter(p=>p.lsm&&!p.decision).sort((a,b)=>b.lsm.kpa-a.lsm.kpa);
+  return `<div class="head"><div><h1>Awaiting a clinical decision</h1><p>Staged patients · highest liver stiffness first</p></div></div>
+  <div class="list">${ps.map(card).join('')||'<p class="empty">No patient is waiting for a decision.</p>'}</div>
+  <p class="note">The CHO coordinates; only the doctor records the clinical decision.</p>`},
+ district(){const closed=S.pts.filter(p=>daysBetween(p.idDate,todayS)>=90),hit=closed.filter(within90).length,pct=closed.length?Math.round(100*hit/closed.length):0;
+  const all=S.pts.length,ass=S.pts.filter(p=>p.lsm).length,dec=S.pts.filter(p=>p.decision).length,decided=S.pts.filter(p=>p.decision),kfull=decided.filter(kavFull).length;
+  const by=k=>[...new Set(S.pts.map(p=>p[k]))].map(v=>{const c=closed.filter(p=>p[k]===v);return{v,n:c.length,h:c.filter(within90).length}});
+  const r=52,C=2*Math.PI*r;
+  const bars=(rows,t)=>rows.map(x=>`<div class="bar ${t||''}"><div class="lbl"><span>${esc(x.v)}</span><span>${x.n?Math.round(100*x.h/x.n)+'%':'–'} (${x.h}/${x.n})</span></div><div class="tr"><div class="fl" style="width:${x.n?100*x.h/x.n:0}%"></div></div></div>`).join('');
+  return `<div class="head"><div><h1>Yakrit-90: ${pct}% of care completed within 90 days</h1><p>Pilot district dashboard · demo data</p></div></div>
+  <div class="dash"><div class="panel"><div class="dial"><svg viewBox="0 0 140 140"><circle cx="70" cy="70" r="${r}" fill="none" stroke="var(--line)" stroke-width="14"/><circle cx="70" cy="70" r="${r}" fill="none" stroke="var(--liver)" stroke-width="14" stroke-linecap="round" stroke-dasharray="${C*pct/100} ${C}" transform="rotate(-90 70 70)"/></svg><div><b>${pct}%</b><span>${hit} of ${closed.length}</span></div></div>
+   <p class="formula">Yakrit-90 = people with fibrosis assessment and a documented clinical decision within 90 days ÷ all eligible people identified at least 90 days ago (non-attenders included).</p></div>
+   <div class="panel"><h2>Where patients drop off</h2>${bars([{v:'Identified',n:all,h:all},{v:'Fibrosis assessed',n:all,h:ass},{v:'Clinical decision documented',n:all,h:dec},{v:'Kavach bundle complete (of those decided)',n:decided.length,h:kfull}],'t')}
+   <h2 style="margin-top:16px">Yakrit-90 by entry point</h2>${bars(by('entry'))}<h2 style="margin-top:16px">Rural vs urban</h2>${bars(by('area'))}</div></div>
+  <div class="panel" style="margin-top:20px"><h2>Learn: late presentations reviewed</h2>${S.late.map(l=>`<div class="log"><b>${esc(l.name)}</b> · ${esc(dmy(l.d))} · ${esc(l.pres)}<br><span class="note">Missed step: ${esc(l.miss)}</span><br><span class="tag t">Fix: ${esc(l.fix)}</span></div>`).join('')}</div>
+  <div class="panel" style="margin-top:20px"><h2>Open this demo on a phone</h2><div class="kit">${SITE?qrSvg(SITE):''}<div><p style="margin:0 0 10px">${SITE?'Scan to open Yakrit-90 on a phone.':'When the app is hosted on its own web address, a QR code to open it appears here.'}</p>
+   ${canSave()?`<p style="margin:0 0 10px">For weak internet, save an offline copy. Open the saved file in the phone's browser: it works without internet, and entries stay on that phone.</p><button class="btn alt" data-offline>Save offline copy</button>`:'<p class="note" style="margin:0">Once this page has opened, it keeps working if the internet drops; entries stay on this device.</p>'}</div></div></div>
+  <p style="margin-top:16px" class="btns"><button class="btn ghost" data-reset>Reset demo data</button>${HOSTED?'<a class="btn alt" href="mo-yakrit.html">Open the patient app (Mo Yakrit)</a>':''}</p>`}
+};
+
+const render=()=>{document.querySelectorAll('#roles button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.r===S.role));
+ document.documentElement.lang=S.role==='asha'?S.lang:'en';
+ document.getElementById('view').innerHTML=views[S.role]();
+ const f=document.getElementById('f');if(f){f.value=S.f||'open';f.onchange=()=>{S.f=f.value;save();render()}}
+ const lg=document.getElementById('lang');if(lg)lg.onchange=()=>{S.lang=lg.value;save();render()};
+ const q=document.getElementById('q');if(q){q.oninput=()=>{S.q=q.value;const pos=q.selectionStart;render();const n=document.getElementById('q');n.focus();n.setSelectionRange(pos,pos)}}};
+
+/* ---------- reminder ---------- */
+const remDate=p=>p.due&&daysBetween(todayS,p.due)>=1?p.due:ds(-7);
+const remText=(p,lang)=>{const t=T[lang]||T.en,tpl=p.lsm&&p.lsm.reliable?t.mDoc:t.mScan;
+ return tpl.replace('{n}',short(p.name)).replace('{d}',dmy(remDate(p))).replace('{p}',t.hosp).replace('{a}',short(p.asha.replace('ASHA ',''))+' (ASHA)').replace('{o}',t.org)};
+const remLinks=()=>{const ta=document.getElementById('rtxt');if(!ta)return;const v=encodeURIComponent(ta.value);
+ document.getElementById('rwa').href='https://wa.me/?text='+v;document.getElementById('rsms').href='sms:?&body='+v};
+
+const drawer=document.getElementById('drawer'),sheet=document.getElementById('sheet');
+const close=()=>{drawer.classList.remove('open');if(location.hash)try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}};
+const openP=id=>{const p=S.pts.find(x=>x.id===id);if(!p)return;p.kavach=p.kavach||{};
+ const f4=FIB4(p),m5=MAF5(p),d=daysOpen(p),items=kavItems(p),kd=kavDone(p);
+ const step=(name,done,now,txt)=>`<li class="${done?'done':now?'now':''}"><b>${name}</b><span>${txt}</span></li>`;
+ const groups=['Protect','Treat','Prevent'].map(g=>{const it=items.filter(i=>i.g===g);return it.length?`<h4>${g}</h4>`+it.map(i=>`<label><input type="checkbox" data-kav="${i.k}"${p.kavach[i.k]?' checked':''}><span>${esc(i.t)}${i.s?`<small>${esc(i.s)}</small>`:''}${p.kavach[i.k]?`<small>Done ${esc(dmy(p.kavach[i.k]))}</small>`:''}</span></label>`).join(''):''}).join('');
+ sheet.innerHTML=`<button class="x" data-close aria-label="Close">✕</button><h2>${esc(p.name)}</h2>
+ <p class="meta">${esc(yid(p))} · ${p.age} years · ${esc(p.sex)} · ${esc(p.village)} (${esc(p.area)}) · entry: ${esc(p.entry)}</p>
+ <div>${p.causes.map(c=>`<span class="tag l">${esc(c)}</span>`).join('')}</div>
+ <dl class="kv"><dt>Day</dt><dd><b>${d}</b> ${p.decision?(within90(p)?'(completed within 90)':'(completed after 90)'):'since identified'}</dd>
+ <dt>Next step</dt><dd>${esc(p.next)}${p.due&&!p.decision?' · due '+esc(dmy(p.due)):''}</dd><dt>Coordinator</dt><dd>${esc(p.cho)} · ${esc(p.asha)}</dd>
+ <dt>FIB-4</dt><dd>${f4==null?'needs AST, ALT, platelets':f4.toFixed(2)+' ('+fibBand(f4)+')'}</dd>
+ <dt>MAF-5</dt><dd>${m5==null?'needs waist, BMI, AST, platelets':m5.toFixed(2)+' <span class="note">(metabolic arm; cut-offs to be validated in the pilot)</span>'}</dd>
+ <dt>Liver stiffness</dt><dd>${p.lsm?esc(p.lsm.kpa)+' kPa, '+esc(p.lsm.method)+(p.lsm.reliable?'':' · unreliable reading'):'not yet assessed'}</dd></dl>
+ <div class="btns"><button class="btn ghost" data-slip>Referral slip</button></div>
+ <ol class="steps">${step('Find',true,false,'Identified '+esc(dmy(p.idDate))+' via '+esc(p.entry))}${step('Stage',!!p.lsm,!p.lsm,p.lsm?'Assessed '+esc(dmy(p.lsm.date)):'Awaiting fibrosis assessment')}${step('Link',!!p.decision,p.lsm&&!p.decision,p.decision?esc(p.decision.type)+' · '+esc(p.decision.by)+' · '+esc(dmy(p.decision.date)):'Awaiting clinical decision')}${step('Follow',false,!!p.decision,p.decision?esc(p.next):'After the decision')}</ol>
+ <div class="box kav"><b>Yakrit Kavach care bundle</b><div class="prog" aria-hidden="true"><i style="width:${items.length?100*kd/items.length:0}%"></i></div><span class="note">${kd} of ${items.length} done · items shown depend on the cause and liver stiffness</span>${groups}</div>
+ ${!p.decision?`<div class="box"><b>Send a reminder</b><label class="fl">Language<select id="rlang">${Object.entries(T).map(([k,v])=>`<option value="${k}"${k===S.lang?' selected':''}>${v.name}</option>`).join('')}</select></label>
+  <label class="fl">Message (you can edit it)<textarea id="rtxt">${esc(remText(p,S.lang))}</textarea></label>
+  <div class="btns"><a class="btn" id="rwa" target="_blank" rel="noopener" data-rem="WhatsApp" href="#">WhatsApp</a><a class="btn alt" id="rsms" data-rem="SMS" href="#">SMS</a><button class="btn ghost" data-copy>Copy</button></div>
+  <span class="note">Demo patients have no phone numbers, so WhatsApp asks you to pick a contact. Nothing is sent automatically.</span></div>`:''}
+ ${!p.lsm||(p.lsm&&!p.lsm.reliable&&!p.decision)?`<form class="f" data-form="lsm"><b>Record fibrosis assessment</b><div class="row"><label>Liver stiffness (kPa)<input name="kpa" type="number" step="0.1" min="1" max="75" required></label><label>Method<select name="method"><option>2D-SWE</option><option>FibroScan</option></select></label></div><div class="checks"><label><input type="checkbox" name="reliable" checked> Reliable measurement</label></div><button class="btn">Save assessment</button></form>`:''}
+ ${p.lsm&&p.lsm.reliable&&!p.decision?`<form class="f" data-form="dec"><b>Record clinical decision</b> <span class="note">Doctor only</span><label>Decision<select name="type"><option>Routine follow-up, lifestyle care</option><option>Specialist referral completed</option><option>Cause-specific treatment started</option><option>Confirmatory FibroScan at tertiary centre</option><option>Monitor as per NVHCP (not yet eligible)</option></select></label><label>Next step<input name="next" required placeholder="e.g. HCC surveillance every 6 months"></label><label>Recorded by<input name="by" required value="MO Dr Das"></label><button class="btn">Save decision</button></form>`:''}
+ ${!p.decision?`<form class="f" data-form="contact"><b>Log a call or visit</b><label>What happened<input name="t" required placeholder="e.g. Reminded about scan; family will bring him Monday"></label><label>New due date<input name="due" type="date"></label><button class="btn alt">Save note</button></form>`:''}
+ <h3 style="margin-top:18px;font-size:18px">Care log</h3>${(p.log||[]).slice().reverse().map(l=>`<div class="log"><b>${esc(dmy(l.d))}</b> · ${esc(l.t)}</div>`).join('')||'<p class="note">No notes yet.</p>'}`;
+ sheet.dataset.id=id;drawer.classList.add('open');remLinks();
+ const rl=document.getElementById('rlang');if(rl)rl.onchange=()=>{document.getElementById('rtxt').value=remText(p,rl.value);remLinks()};
+ const rt=document.getElementById('rtxt');if(rt)rt.oninput=remLinks;
+ sheet.querySelector('.x').focus()};
+
+/* ---------- referral slip ---------- */
+const slipRows=p=>{const f4=FIB4(p);return[['Name',short(p.name)],['Age / sex',p.age+' / '+p.sex],['Village',p.village],['Entry point',p.entry],['Risk factors',p.causes.join(', ')],['FIB-4',f4==null?'Not available':f4.toFixed(2)],['Liver stiffness',p.lsm?p.lsm.kpa+' kPa ('+p.lsm.method+(p.lsm.reliable?'':', unreliable')+')':'Not yet done'],['Next step',p.next],['Go to',goTo(p)],['Date',dmy(p.decision?todayS:remDate(p))],['CHO / ASHA',p.cho.replace('CHO ','')+' / '+p.asha.replace('ASHA ','')]]};
+const slipUrl=p=>HOSTED?location.href.split('#')[0]+'#'+yid(p).toLowerCase():yid(p);
+const openSlip=id=>{const p=S.pts.find(x=>x.id===id);if(!p)return;
+ sheet.innerHTML=`<button class="x" data-close aria-label="Close">✕</button><h2>Referral slip</h2><p class="note">The patient carries this slip. Show it on screen, or save it as an image to print.</p>
+ <div class="slip"><div class="sh"><div><b>Mission Yakrit · Referral slip</b><span class="id">${esc(yid(p))}</span><br><span style="font-size:13px;color:#6b5d5f">Issued ${esc(dmy(todayS))}</span></div>${qrSvg(slipUrl(p),'qr')}</div>
+ <dl>${slipRows(p).map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
+ <p>Please bring this slip and all your reports. Staff scan the code to find this person's care record. Demo slip: fictional patient.</p></div>
+ <div class="btns" style="margin-top:12px">${canSave()?'<button class="btn" data-slippng>Save slip as image</button>':''}<button class="btn ghost" data-back="${p.id}">Back to record</button></div>`;
+ sheet.dataset.sid=id;sheet.scrollTop=0};
+const slipPng=id=>{const p=S.pts.find(x=>x.id===id);const W=900,H=1240,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+ x.fillStyle='#fff';x.fillRect(0,0,W,H);x.strokeStyle='#7a1f2b';x.lineWidth=6;x.strokeRect(20,20,W-40,H-40);
+ x.fillStyle='#7a1f2b';x.font='bold 40px serif';x.fillText('Mission Yakrit · Referral slip',60,100);
+ x.fillStyle='#1d1415';x.font='bold 52px sans-serif';x.fillText(yid(p),60,180);x.font='26px sans-serif';x.fillStyle='#6b5d5f';x.fillText('Issued '+dmy(todayS),60,222);
+ const q=qrMatrix(slipUrl(p)),n=q.getModuleCount(),s=Math.floor(240/n),ox=W-60-s*n,oy=60;x.fillStyle='#000';
+ for(let r=0;r<n;r++)for(let cc=0;cc<n;cc++)if(q.isDark(r,cc))x.fillRect(ox+cc*s,oy+r*s,s,s);
+ x.fillStyle='#e4d9d7';x.fillRect(60,330,W-120,3);
+ let y=400;const wrap=(t,mx)=>{const w=String(t).split(' '),out=[];let l='';for(const k of w){const tt=l?l+' '+k:k;if(x.measureText(tt).width>mx&&l){out.push(l);l=k}else l=tt}out.push(l);return out};
+ for(const [k,v] of slipRows(p)){x.font='28px sans-serif';x.fillStyle='#6b5d5f';x.fillText(k,60,y);x.fillStyle='#1d1415';x.font='30px sans-serif';const ls=wrap(v,W-120-260);ls.forEach((l,i)=>x.fillText(l,320,y+i*38));y+=Math.max(1,ls.length)*38+22}
+ x.font='24px sans-serif';x.fillStyle='#6b5d5f';wrap('Please bring this slip and all your reports. Demo slip: fictional patient.',W-120).forEach((l,i)=>x.fillText(l,60,H-110+i*32));
+ c.toBlob(b=>{if(b)saveFile('Yakrit-slip-'+yid(p)+'.png',b)},'image/png')};
+
+const addForm=()=>{sheet.dataset.id='';sheet.innerHTML=`<button class="x" data-close aria-label="Close">✕</button><h2>Add person at risk</h2><p class="note">Use fictional details only in this prototype.</p>
+ <form class="f" data-form="add"><label>Name<input name="name" required></label><div class="row"><label>Age<input name="age" type="number" min="18" max="100" required></label><label>Sex<select name="sex"><option>M</option><option>F</option><option>Other</option></select></label></div>
+ <div class="row"><label>Village or ward<input name="village" required></label><label>Area<select name="area"><option>Rural</option><option>Urban</option></select></label></div>
+ <label>Entry point<select name="entry"><option>NP-NCD</option><option>NVHCP</option><option>Alcohol service</option><option>ASHA visit</option></select></label>
+ <div class="checks">${['Diabetes','Obesity','Alcohol','HBV','HCV'].map(c=>`<label><input type="checkbox" name="c" value="${c}">${c}</label>`).join('')}</div>
+ <div class="row"><label>AST<input name="ast" type="number"></label><label>ALT<input name="alt" type="number"></label><label>Platelets (×10⁹/L)<input name="plt" type="number"></label><label>Waist (cm)<input name="wc" type="number"></label><label>BMI<input name="bmi" type="number" step="0.1"></label></div>
+ <button class="btn">Add to care record</button></form>`;drawer.classList.add('open');sheet.querySelector('input').focus()};
+
+const offline=async()=>{let html=null;try{const r=await fetch('index.html',{cache:'no-store'});if(r.ok){const t=await r.text();if(t.includes('Yakrit-90'))html=t}}catch(e){}
+ saveFile('Yakrit-90-offline.html',html||SNAP)};
+
+document.addEventListener('click',e=>{const t=e.target;
+ const r=t.closest('#roles button');if(r){S.role=r.dataset.r;save();render();return}
+ const o=t.closest('[data-open]');if(o){openP(+o.dataset.open);return}
+ if(t.closest('[data-add]')){addForm();return}
+ if(t.closest('[data-close]')||t===drawer){close();return}
+ if(t.closest('[data-slip]')){openSlip(+sheet.dataset.id);return}
+ const bk=t.closest('[data-back]');if(bk){openP(+bk.dataset.back);return}
+ if(t.closest('[data-slippng]')){slipPng(+sheet.dataset.sid);return}
+ if(t.closest('[data-offline]')){offline();return}
+ const rm=t.closest('[data-rem]');if(rm){const p=S.pts.find(x=>x.id===+sheet.dataset.id);if(p){p.log.push({d:todayS,t:'Reminder prepared ('+rm.dataset.rem+', '+T[document.getElementById('rlang').value].name+')'});save();render()}return}
+ if(t.closest('[data-copy]')){const v=document.getElementById('rtxt').value;try{navigator.clipboard.writeText(v).then(()=>toast('Message copied'),()=>toast('Select the text and copy it'))}catch(err){toast('Select the text and copy it')}return}
+ if(t.closest('[data-reset]')){S=fresh();S.role='district';save();render();toast('Demo data reset')}});
+document.addEventListener('change',e=>{const k=e.target.closest('[data-kav]');if(!k)return;const p=S.pts.find(x=>x.id===+sheet.dataset.id);if(!p)return;
+ const item=KAV.find(i=>i.k===k.dataset.kav);if(k.checked){p.kavach[item.k]=todayS;p.log.push({d:todayS,t:'Kavach: '+item.t})}else delete p.kavach[item.k];
+ save();render();const top=sheet.scrollTop;openP(p.id);sheet.scrollTop=top});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+document.addEventListener('submit',e=>{e.preventDefault();const f=e.target,fd=new FormData(f),kind=f.dataset.form,p=S.pts.find(x=>x.id===+sheet.dataset.id);
+ if(kind==='add'){const n=k=>fd.get(k)===''?null:+fd.get(k);const causes=fd.getAll('c');
+  const np={id:S.nextId++,name:fd.get('name'),age:+fd.get('age'),sex:fd.get('sex'),village:fd.get('village'),area:fd.get('area'),entry:fd.get('entry'),causes:causes.length?causes:['Not specified'],idDate:todayS,labs:{ast:n('ast'),alt:n('alt'),plt:n('plt'),wc:n('wc'),bmi:n('bmi'),dm:causes.includes('Diabetes')?1:0},lsm:null,decision:null,next:'Fibrosis assessment',due:ds(-14),cho:'CHO Sabita',asha:'ASHA Rina',kavach:{},log:[{d:todayS,t:'Identified via '+fd.get('entry')}]};
+  S.pts.push(np);save();render();openP(np.id);toast('Added to the care record');return}
+ if(!p)return;
+ if(kind==='lsm'){p.lsm={kpa:+fd.get('kpa'),method:fd.get('method'),reliable:!!fd.get('reliable'),date:todayS};p.next=p.lsm.reliable?'Clinical decision':'Confirmatory FibroScan (unreliable reading)';p.due=ds(-14);p.log.push({d:todayS,t:'Fibrosis assessed: '+p.lsm.kpa+' kPa ('+p.lsm.method+')'+(p.lsm.reliable?'':', unreliable')})}
+ if(kind==='dec'){p.decision={type:fd.get('type'),date:todayS,by:fd.get('by')};p.next=fd.get('next');p.due=null;p.log.push({d:todayS,t:'Decision: '+p.decision.type+' ('+p.decision.by+')'})}
+ if(kind==='contact'){p.log.push({d:todayS,t:fd.get('t')});if(fd.get('due'))p.due=fd.get('due')}
+ save();render();openP(p.id);toast('Saved')});
+
+const net=()=>{const el=document.getElementById('net');const on=navigator.onLine!==false;el.textContent=on?'Online':'Offline: entries are still saved on this device';el.className='net'+(on?'':' off')};
+addEventListener('online',net);addEventListener('offline',net);net();
+const fromHash=()=>{const m=/^#yk-od-(\d+)$/i.exec(location.hash||'');if(m){const id=+m[1];if(S.pts.some(p=>p.id===id)){S.role='cho';render();openP(id)}}};
+addEventListener('hashchange',fromHash);
+render();fromHash();
+}
+</script>
+</body>
+</html>
