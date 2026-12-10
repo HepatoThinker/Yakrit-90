@@ -1,11 +1,15 @@
+Mission Yakrit / Yakrit-90 — created by Dr Sidhanta Sahu, DM Gastroenterology, AIIMS Bhubaneswar.
+© 2026 Dr Sidhanta Sahu. All rights reserved. See LICENSE.txt.
+
 MISSION YAKRIT APPS: PUT THEM ON YOUR OWN WEB ADDRESS
 (no Claude name anywhere; free; about 5 minutes; needs a computer)
 
 What is in this folder
 - index.html      start page: choose Health worker or Patient
-- care.html       Yakrit-90 Care (ASHA, CHO, doctor, district)
+- care.html       Yakrit-90 Care (CHO, doctor, district, training)
 - mo-yakrit.html  Mo Yakrit (patient and family app, Odia first)
 - sw.js, *.webmanifest, icon-*.png   files that make the apps installable and work offline
+- manual.html     illustrated user guide (guide/ folder holds its pictures)
 Keep all files together in one folder. Do not rename them.
 
 STEP 1. Put the folder online (choose ONE way)
@@ -43,3 +47,24 @@ for the Google Play Store. This needs a Google Play developer account.
 IMPORTANT
 All patients are fictional. Do not enter real patient data. Data stays only on the phone used.
 Real use needs ethics approval, consent and secure government servers (DPDP Act, 2023).
+
+
+STAGE 1 CHECKS (online demonstration version), tested 09-12-2026
+- Pages: start page, Yakrit-90 Care, Mo Yakrit, user guide. No broken links.
+- Labelled "DEMONSTRATION ONLY · Not a clinical service" on every page; hidden from search engines (noindex).
+- Phone widths 320, 390 and 768 px: no sideways scrolling, no script errors.
+- No outside requests: no fonts, trackers or analytics. Outside links open only when tapped
+  (WhatsApp, SMS, eSanjeevani, iGOT Karmayogi, phone numbers).
+- Offline: after one visit, all pages and guide pictures open without internet.
+- Storage: entries stay in this browser only (keys yakrit90-demo-v3, moyakrit-v2). If the browser
+  blocks storage, the apps still open with the demo data. "Reset demo data" is on the District screen.
+- No central database. No real patient data is collected or uploaded.
+
+CLINICAL ALIGNMENT UPDATE (10-12-2026)
+- Priority levels URGENT, RED, AMBER, GREEN and "Assessment incomplete", with the reason shown for each patient.
+- Provisional thresholds from the MoHFW NAFLD pathway; to be approved by the clinical governance group.
+- Doctor decision possible with or without a scan; scan status and reason recorded; doctor override kept with the original category.
+- Fictional demo doctors with name, degree, role, facility and registration number.
+- Yakrit-90 = decision plus defined next step within 90 days; action completion and unresolved cases shown separately.
+- eSanjeevani shown as specialist advice only; it does not measure liver stiffness.
+- Yakrit card: next step first; works without a phone or QR code.

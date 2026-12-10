@@ -1,0 +1,18 @@
+Mission Yakrit / Yakrit-90
+Copyright (c) 2026 Dr Sidhanta Sahu. All rights reserved.
+
+Created by Dr Sidhanta Sahu, DM Gastroenterology, AIIMS Bhubaneswar, India.
+
+No part of this software, its design, its clinical pathway content, its text,
+its user guide or its emblem may be copied, modified, published or distributed,
+in whole or in part, without the written permission of the copyright holder.
+Viewing and using the public demonstration for evaluation is permitted.
+
+Mission Yakrit(TM) and the Yakrit-90 emblem are proposed trademarks of the author.
+
+This is a demonstration version with fictional data. It is not a clinical
+service and must not be used to store or process real patient information.
+
+Third-party component:
+QR code generator, Copyright (c) Kazuhiko Arase, licensed under the MIT licence.
+Its copyright and permission notice is retained within the source code.
